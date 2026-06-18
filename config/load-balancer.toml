@@ -1,0 +1,144 @@
+# Load Balancer Configuration
+
+[server]
+shutdown_drain_secs = 30
+hot_reload = true
+
+[logging]
+level = "info"
+json = true
+
+[metrics]
+bind = "0.0.0.0:9090"
+path = "/metrics"
+
+[admin]
+bind = "0.0.0.0:8081"
+cors_origins = ["http://localhost:3000", "http://127.0.0.1:3000"]
+
+[distributed]
+# backend = "none" | "etcd" | "consul"
+backend = "none"
+etcd_endpoints = ["http://127.0.0.1:2379"]
+etcd_prefix = "/load-balancer/"
+consul_addr = "http://127.0.0.1:8500"
+consul_prefix = "load-balancer/"
+
+# ── HTTP listener (Layer 7) ──────────────────────────────────────────────────
+
+[[listeners]]
+name = "http-main"
+protocol = "http"
+bind = "0.0.0.0:8080"
+algorithm = "round_robin"
+sticky_sessions = false
+rate_limit_per_ip = 1000  # requests per second, 0 = disabled
+
+[listeners.health_check]
+active_interval_secs = 10
+passive_failure_threshold = 3
+passive_success_threshold = 2
+timeout_secs = 5
+path = "/health"
+
+[listeners.circuit_breaker]
+failure_threshold = 5
+success_threshold = 2
+open_duration_secs = 30
+
+[listeners.retry]
+max_attempts = 3
+backoff_ms = 50
+
+[[listeners.backends]]
+id = "backend-1"
+address = "127.0.0.1:3001"
+weight = 1
+enabled = true
+
+[[listeners.backends]]
+id = "backend-2"
+address = "127.0.0.1:3002"
+weight = 1
+enabled = true
+
+[[listeners.backends]]
+id = "backend-3"
+address = "127.0.0.1:3003"
+weight = 2
+enabled = true
+
+# ── HTTPS listener with TLS termination ──────────────────────────────────────
+
+[[listeners]]
+name = "https-main"
+protocol = "https"
+bind = "0.0.0.0:8443"
+algorithm = "least_connections"
+sticky_sessions = true
+sticky_cookie_name = "LB_SESSION"
+rate_limit_per_ip = 500
+
+[listeners.tls]
+cert_file = "config/certs/server.pem"
+key_file = "config/certs/server-key.pem"
+
+[listeners.health_check]
+active_interval_secs = 15
+passive_failure_threshold = 3
+passive_success_threshold = 2
+timeout_secs = 5
+path = "/health"
+
+[listeners.circuit_breaker]
+failure_threshold = 5
+success_threshold = 2
+open_duration_secs = 30
+
+[listeners.retry]
+max_attempts = 2
+backoff_ms = 100
+
+[[listeners.backends]]
+id = "backend-1"
+address = "127.0.0.1:3001"
+weight = 1
+enabled = true
+
+[[listeners.backends]]
+id = "backend-2"
+address = "127.0.0.1:3002"
+weight = 1
+enabled = true
+
+# ── TCP listener (Layer 4) ───────────────────────────────────────────────────
+
+[[listeners]]
+name = "tcp-main"
+protocol = "tcp"
+bind = "0.0.0.0:9000"
+algorithm = "ip_hash"
+
+[listeners.health_check]
+active_interval_secs = 10
+passive_failure_threshold = 3
+passive_success_threshold = 2
+timeout_secs = 3
+path = "/"
+
+[listeners.circuit_breaker]
+failure_threshold = 5
+success_threshold = 2
+open_duration_secs = 20
+
+[[listeners.backends]]
+id = "tcp-backend-1"
+address = "127.0.0.1:4001"
+weight = 1
+enabled = true
+
+[[listeners.backends]]
+id = "tcp-backend-2"
+address = "127.0.0.1:4002"
+weight = 1
+enabled = true

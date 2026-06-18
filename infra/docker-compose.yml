@@ -1,0 +1,59 @@
+services:
+  backend-1:
+    image: hashicorp/http-echo:1.0.0
+    command: ["-text=Hello from backend-1", "-listen=:5678"]
+    networks: [lb-net]
+
+  backend-2:
+    image: hashicorp/http-echo:1.0.0
+    command: ["-text=Hello from backend-2", "-listen=:5678"]
+    networks: [lb-net]
+
+  backend-3:
+    image: hashicorp/http-echo:1.0.0
+    command: ["-text=Hello from backend-3", "-listen=:5678"]
+    networks: [lb-net]
+
+  load-balancer:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile
+    ports:
+      - "8080:8080"
+      - "8081:8081"
+      - "9090:9090"
+    volumes:
+      - ../config/docker.toml:/app/config/docker.toml:ro
+    depends_on:
+      - backend-1
+      - backend-2
+      - backend-3
+    networks: [lb-net]
+
+  dashboard:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile.dashboard
+    ports:
+      - "3000:3000"
+    environment:
+      NEXT_PUBLIC_ADMIN_API_URL: http://localhost:8081
+    depends_on:
+      - load-balancer
+    networks: [lb-net]
+
+  # Optional: etcd for distributed config
+  etcd:
+    image: quay.io/coreos/etcd:v3.5.16
+    command:
+      - /usr/local/bin/etcd
+      - --advertise-client-urls=http://0.0.0.0:2379
+      - --listen-client-urls=http://0.0.0.0:2379
+    ports:
+      - "2379:2379"
+    networks: [lb-net]
+    profiles: [distributed]
+
+networks:
+  lb-net:
+    driver: bridge

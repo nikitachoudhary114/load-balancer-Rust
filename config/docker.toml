@@ -1,0 +1,63 @@
+# Docker Compose configuration (simplified — HTTP only)
+
+[server]
+shutdown_drain_secs = 30
+hot_reload = true
+
+[logging]
+level = "info"
+json = true
+
+[metrics]
+bind = "0.0.0.0:9090"
+path = "/metrics"
+
+[admin]
+bind = "0.0.0.0:8081"
+cors_origins = ["http://localhost:3000", "http://dashboard:3000"]
+
+[distributed]
+backend = "none"
+
+[[listeners]]
+name = "http-main"
+protocol = "http"
+bind = "0.0.0.0:8080"
+algorithm = "round_robin"
+sticky_sessions = true
+sticky_cookie_name = "LB_SESSION"
+rate_limit_per_ip = 2000
+
+[listeners.health_check]
+active_interval_secs = 10
+passive_failure_threshold = 3
+passive_success_threshold = 2
+timeout_secs = 5
+path = "/"
+
+[listeners.circuit_breaker]
+failure_threshold = 5
+success_threshold = 2
+open_duration_secs = 30
+
+[listeners.retry]
+max_attempts = 3
+backoff_ms = 50
+
+[[listeners.backends]]
+id = "backend-1"
+address = "backend-1:5678"
+weight = 1
+enabled = true
+
+[[listeners.backends]]
+id = "backend-2"
+address = "backend-2:5678"
+weight = 1
+enabled = true
+
+[[listeners.backends]]
+id = "backend-3"
+address = "backend-3:5678"
+weight = 2
+enabled = true

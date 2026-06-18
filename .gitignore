@@ -1,0 +1,29 @@
+/target/
+**/*.rs.bk
+*.pdb
+.env
+.env.*
+
+# Dashboard
+dashboard/node_modules/
+dashboard/.next/
+dashboard/out/
+
+# Benchmark results
+bench/results/*.txt
+bench/results/*.json
+bench/results/*.md
+!bench/results/.gitkeep
+
+# TLS keys (generate locally)
+config/certs/*.pem
+config/certs/*.key
+
+# IDE
+.idea/
+.vscode/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
